@@ -88,12 +88,13 @@ async function carregar() {
 
 function iniciar() {
   const m = S.D.meta;
-  const dl = m.download || {};
-  const dlOk = dl.ok === true;
+  // a base está em dia quando a lista da Caixa tem até 2 dias em relação a hoje
+  const idade = Math.round((Date.now() - Date.parse(m.dataLista + 'T12:00:00-03:00')) / 864e5);
+  const emDia = idade <= 2;
   $('#datas').innerHTML = `
     <span class="chip-d">Lista da Caixa <b>${dataBR(m.dataLista)}</b></span>
     <span class="chip-d">Processado <b>${dataBR(m.processado)}</b></span>
-    <span class="chip-d" title="${esc(dl.msg || '')}"><i class="dot ${dlOk ? '' : 'off'}"></i>${dlOk ? 'Atualização automática ok' : 'Atualização automática pendente'}</span>`;
+    <span class="chip-d" title="Lista da Caixa de ${dataBR(m.dataLista)}"><i class="dot ${emDia ? '' : 'off'}"></i>${emDia ? 'Base em dia' : `Base de ${idade} dias atrás`}</span>`;
   // cidades no filtro
   const cont = {};
   for (const x of S.I) cont[x.ck] = cont[x.ck] || { c: x.c, n: 0 }, cont[x.ck].n++;
@@ -471,14 +472,14 @@ VIEWS.base = (L) => titulo('Explorar base', `Todos os ${n0(S.I.length)} imóveis
 
 // ---------------- Método ----------------
 VIEWS.metodo = () => {
-  const m = S.D.meta, P = S.D.prem, dl = m.download || {};
+  const m = S.D.meta, P = S.D.prem;
   const repo = repoGit();
   const pesos = CRIT.map(([n, w]) => `<div class="peso-l"><span>${n}</span><div class="barra"><i style="width:${w / 0.30 * 100}%"></i></div><b class="tab-num">${pct(w, w * 1000 % 10 ? 1 : 0)}</b></div>`).join('');
   return titulo('Método', 'Como cada número do painel é calculado. Todas as premissas são editáveis no código e aparecem na conta de cada imóvel.') + `
   <div class="grid g2 metodo">
     <div class="card span2"><h3>Atualização da base</h3>
-      <p>Todo dia às 7h (Brasília) um robô no GitHub Actions baixa a lista <code>Lista_imoveis_MG.csv</code> do portal da Caixa, recalcula tudo e publica o site. Última tentativa: <b>${dataBR(dl.tentativa)}</b>, ${esc(dl.msg || 'sem registro')}.</p>
-      <p>O portal da Caixa usa um bloqueador de robôs; quando ele barra o download automático, a base anterior é mantida e o painel avisa no topo. Nesse caso dá para atualizar à mão: baixe o CSV no portal e envie o arquivo para a pasta <code>entrada/</code> do repositório${repo ? ` (<a href="${repo}/upload/main/entrada" target="_blank" rel="noopener">enviar arquivo</a>)` : ''}. O robô processa o novo arquivo em poucos minutos.</p></div>
+      <p>O portal da Caixa recusa downloads vindos de servidores em nuvem, então a lista <code>Lista_imoveis_MG.csv</code> é baixada uma vez por dia por um computador comum e enviada para a pasta <code>entrada/</code> do repositório. A cada novo arquivo, o GitHub Actions recalcula tudo e publica o site em cerca de 2 minutos. Lista atual: <b>${dataBR(m.dataLista)}</b>; processada em ${dataBR(m.processado)}.</p>
+      <p>Se a base ficar velha (o topo mostra "Base de N dias atrás"), dá para atualizar à mão: baixe o CSV no portal e envie o arquivo para <code>entrada/</code>${repo ? ` (<a href="${repo}/upload/main/entrada" target="_blank" rel="noopener">enviar arquivo</a>)` : ''}, com qualquer nome.</p></div>
     <div class="card"><h3>Pesos da nota (0 a 100)</h3><p class="dsc">Cada critério vira 0–100 por uma escala linear com corte nas pontas: sc(x, a, b) = (min(max(x, a), b) − a) ÷ (b − a) × 100.</p><div class="pesos">${pesos}</div>
       <p>A <b>nota de mercado</b> troca só a margem: nota − 0,30 × margem pelo laudo + 0,30 × margem pelo mercado. Penalidades da matrícula (−8 ação judicial, gravame ou infração; −4 área não averbada) entram quando há conferência manual.</p></div>
     <div class="card"><h3>Premissas de custo e revenda</h3>

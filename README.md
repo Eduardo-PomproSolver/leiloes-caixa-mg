@@ -6,13 +6,13 @@ Painel independente, sem vínculo com a Caixa Econômica Federal. As notas e est
 
 ## Como a base é atualizada
 
-Todo dia às 07:00 (Brasília) o GitHub Actions ([`.github/workflows/atualizar.yml`](.github/workflows/atualizar.yml)):
+O portal da Caixa recusa downloads vindos de servidores em nuvem (o GitHub Actions recebe HTTP 403), e os scripts **não tentam contornar** esse bloqueio. Por isso o download é feito por um computador comum:
 
-1. baixa `Lista_imoveis_MG.csv` do portal da Caixa (`scripts/baixar.mjs`);
-2. recalcula custos, margem, notas, mercado, veredito e rankings (`scripts/processar.mjs`);
-3. guarda a base e o histórico no repositório e publica o site no GitHub Pages.
+1. `local/enviar.mjs` roda uma vez por dia no seu PC (Agendador de Tarefas do Windows), baixa `Lista_imoveis_MG.csv` e envia para `entrada/` pelo GitHub CLI;
+2. o envio dispara o GitHub Actions ([`.github/workflows/atualizar.yml`](.github/workflows/atualizar.yml)), que recalcula custos, margem, notas, mercado, veredito e rankings (`scripts/processar.mjs`);
+3. a base e o histórico ficam no repositório e o site é publicado no GitHub Pages.
 
-O portal da Caixa tem um bloqueador de robôs. Se ele recusar o download automático, o script **não tenta contornar**: mantém a base anterior e o painel mostra "Atualização automática pendente" no topo. Nesse caso:
+O Actions também tenta baixar sozinho todo dia às 07:00 (`scripts/baixar.mjs`); se a Caixa recusar, mantém a base anterior. Se o PC ficar desligado e a base envelhecer (o topo do painel mostra "Base de N dias atrás"), atualize à mão:
 
 - baixe o CSV no portal (venda-imoveis.caixa.gov.br → Lista de imóveis → MG);
 - no GitHub, abra a pasta `entrada/`, clique em **Add file → Upload files** e solte o arquivo (qualquer nome, ex. `Lista_imoveis_MG (9).csv`);
