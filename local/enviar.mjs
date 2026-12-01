@@ -1,4 +1,4 @@
-// Roda no SEU computador, pelo Agendador de Tarefas do Windows (de hora em hora).
+// Roda no SEU computador, pelo Agendador de Tarefas do Windows (a cada 15 minutos).
 // 1) Se houver na pasta Downloads uma lista da Caixa mais nova que a do repositório
 //    (Lista_imoveis_MG*.csv, baixada por você no navegador), envia para entrada/.
 // 2) Senão, tenta UMA vez por dia baixar a lista direto do portal. Se a Caixa responder

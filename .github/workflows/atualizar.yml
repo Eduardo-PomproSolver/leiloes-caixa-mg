@@ -40,13 +40,20 @@ jobs:
 
       - name: Salvar base no repositório
         run: |
+          LISTA=$(node -p "require('./site/data/imoveis.json').meta.dataLista")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A entrada dados site/data
+          git add -A entrada dados
           if ! git diff --cached --quiet; then
-            git commit -m "Base atualizada: lista de $(node -p "require('./site/data/imoveis.json').meta.dataLista")"
+            git commit -m "Base atualizada: lista de $LISTA"
             git push
           fi
+
+      # O site publicado só leva os dados cifrados com a senha (segredo SENHA_PAINEL).
+      - name: Cifrar dados com a senha do painel
+        env:
+          SENHA_PAINEL: ${{ secrets.SENHA_PAINEL }}
+        run: node scripts/cifrar.mjs --remover-original
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

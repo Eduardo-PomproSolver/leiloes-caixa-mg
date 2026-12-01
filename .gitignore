@@ -3,3 +3,5 @@ node_modules/
 *.log
 local/*.log
 local/estado.json
+site/data/
+site/teste-*.csv

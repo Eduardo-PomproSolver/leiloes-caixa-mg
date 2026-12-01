@@ -11,7 +11,47 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="travado">
+<div class="trava" id="trava">
+  <form class="trava-card" id="travaForm" autocomplete="on">
+    <div class="trava-faixa"></div>
+    <div class="marca-ic" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M6 16.5 16 8l10 8.5V26h-6.5v-6h-7v6H6z" fill="currentColor"/></svg>
+    </div>
+    <h1>Análise de Imóveis <span>Caixa Econômica</span></h1>
+    <p class="trava-sub">Oportunidades nos imóveis à venda pela Caixa em Minas Gerais. Digite a senha para entrar.</p>
+    <input type="text" name="username" value="painel" autocomplete="username" hidden>
+    <label class="campo"><span>Senha</span>
+      <div class="senha-wrap">
+        <input type="password" id="travaSenha" name="password" autocomplete="current-password" required placeholder="Digite a senha">
+        <button type="button" class="btn-ic" id="verSenha" aria-label="Mostrar senha" title="Mostrar senha">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </label>
+    <label class="chave"><input type="checkbox" id="lembrar"><span></span>Lembrar neste dispositivo</label>
+    <button class="btn lar trava-btn" type="submit" id="travaBtn">Entrar</button>
+    <p class="trava-erro" id="travaErro" role="alert"></p>
+  </form>
+  <p class="trava-rodape">Painel independente, sem vínculo com a Caixa Econômica Federal.</p>
+</div>
+
+<div class="modal" id="modalAtt" role="dialog" aria-modal="true" aria-labelledby="attTit" hidden>
+  <div class="modal-card">
+    <button type="button" class="btn-ic modal-x" id="attFechar" aria-label="Fechar">✕</button>
+    <h2 id="attTit">Atualizar base</h2>
+    <p class="dsc" id="attAtual"></p>
+    <ol class="passos">
+      <li><div><b>Baixe a lista do dia no portal da Caixa.</b> Abre em outra aba; se aparecer a verificação, confirme. O arquivo vai para a pasta Downloads.</div>
+        <a class="btn" id="attBaixar" href="https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_MG.csv" target="_blank" rel="noopener">Baixar lista na Caixa ↗</a></li>
+      <li><div><b>Escolha o arquivo baixado.</b> O painel recalcula tudo na hora, neste navegador.</div>
+        <label class="btn lar">Escolher arquivo .csv<input type="file" id="attArquivo" accept=".csv,text/csv" hidden></label></li>
+    </ol>
+    <p class="att-msg" id="attMsg" role="status"></p>
+    <p class="dsc att-nota">Para todo mundo ver: a tarefa do seu computador encontra o arquivo na pasta Downloads e publica o site em até 15 minutos.</p>
+  </div>
+</div>
+
 <header class="topo">
   <div class="topo-in">
     <div class="marca">
@@ -24,6 +64,9 @@
       </div>
     </div>
     <div class="datas" id="datas"></div>
+    <button class="btn-att" id="btnAtt" type="button" title="Atualizar a base com a lista do dia">
+      <svg viewBox="0 0 24 24" width="17" height="17"><path d="M17.7 6.3A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.8-4.3L13 11h7V4z" fill="currentColor"/></svg><span>Atualizar base</span>
+    </button>
     <button class="btn-ic tema" id="btnTema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
       <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
     </button>
@@ -84,6 +127,6 @@
   <a href="https://venda-imoveis.caixa.gov.br" target="_blank" rel="noopener">venda-imoveis.caixa.gov.br</a> e do IBGE.
   Estimativas de mercado e notas são modelos, não recomendação de investimento. Confira edital, matrícula e o simulador da Caixa antes de decidir.
 </footer>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

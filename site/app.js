@@ -1,6 +1,7 @@
-'use strict';
 /* Leilões Caixa MG: painel em JavaScript puro, gráficos em SVG feitos à mão.
-   As abas são botões (não links #hash) para funcionar também dentro de iframes com sandbox. */
+   As abas são botões (não links #hash) para funcionar também dentro de iframes com sandbox.
+   Os dados publicados vêm cifrados (data/imoveis.enc) e só abrem com a senha do painel. */
+import { lerCsvCaixa, itensDoCsv, atualizarHistorico, calcular } from './modelo.mjs';
 
 // ---------------- utilidades ----------------
 const $ = (s, el = document) => el.querySelector(s);
@@ -66,24 +67,136 @@ function fin(r, P0 = S.fin) {
   return { P, entrada, entPct: entrada / r.p, parc1, ult, juros, rendaNec, custos, desemb: entrada + custos, limitada: pRenda < cota, cotaPct, fac, pmax, pRenda, sobra: (r.mk.ap || 0) * 0.85 - parc1 };
 }
 
-// ---------------- carga ----------------
+// ---------------- senha e carga ----------------
+const KEY_LS = 'lcmg-chave';
+const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64e = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+let ENC = null;
+async function chaveDaSenha(senha) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64d(ENC.salt), iterations: ENC.iter }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+}
+async function abrirCom(chave) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(ENC.iv) }, chave, b64d(ENC.ct));
+  const txt = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return JSON.parse(txt);
+}
+const ssGet = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
+const lsDel = (k) => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch { /* sem armazenamento */ } };
+
 async function carregar() {
   try {
-    const r = await fetch('data/imoveis.json', { cache: 'no-cache' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const D = await r.json();
-    S.D = D; S.I = D.imoveis;
-    for (const x of S.I) {
-      S.by[x.id] = x;
-      x._q = norm([x.id, x.c, x.b, x.e, x.t].join(' '));
-      x.novo = x.dias != null && x.dias <= 7 && x.ini !== D.meta.primeiraLista;
-      x.reduz = x.hp && x.hp.length > 1 && x.p < x.hp[0][1] - 0.5;
-      x.p0 = x.hp && x.hp.length ? x.hp[0][1] : x.p;
+    const r = await fetch('data/imoveis.enc', { cache: 'no-cache' });
+    if (r.ok) {
+      ENC = await r.json();
+      const guardada = ssGet(KEY_LS) || lsGet(KEY_LS);
+      if (guardada) {
+        try {
+          const k = await crypto.subtle.importKey('raw', b64d(guardada), { name: 'AES-GCM' }, true, ['decrypt']);
+          return entrar(await abrirCom(k));
+        } catch { lsDel(KEY_LS); }
+      }
+      mostrarTrava();
+      return;
     }
-    iniciar();
+    // sem arquivo cifrado (teste local): usa o JSON aberto
+    const r2 = await fetch('data/imoveis.json', { cache: 'no-cache' });
+    if (!r2.ok) throw new Error('HTTP ' + r2.status);
+    entrar(await r2.json());
   } catch (e) {
+    document.body.classList.remove('travado');
     $('#principal').innerHTML = `<div class="vazio">Não foi possível carregar a base (${esc(e.message)}). Tente recarregar a página.</div>`;
   }
+}
+function mostrarTrava() {
+  document.body.classList.add('travado');
+  const inp = $('#travaSenha');
+  setTimeout(() => inp.focus(), 50);
+  $('#verSenha').onclick = () => { inp.type = inp.type === 'password' ? 'text' : 'password'; inp.focus(); };
+  $('#travaForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $('#travaBtn'), err = $('#travaErro'), card = $('#travaForm');
+    btn.disabled = true; btn.textContent = 'Abrindo…'; err.textContent = '';
+    try {
+      const k = await chaveDaSenha(inp.value);
+      const D = await abrirCom(k);
+      const raw = b64e(await crypto.subtle.exportKey('raw', k));
+      ssSet(KEY_LS, raw);
+      if ($('#lembrar').checked) lsSet(KEY_LS, raw);
+      inp.value = '';
+      entrar(D);
+    } catch {
+      err.textContent = 'Senha incorreta. Tente de novo.';
+      card.classList.remove('erro'); void card.offsetWidth; card.classList.add('erro');
+      inp.select();
+    } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+  };
+}
+
+let ligado = false;
+function entrar(D) {
+  usarDados(D);
+  document.body.classList.remove('travado');
+  if (!ligado) { ligado = true; ligarFiltros(); ligarAtualizar(); const t = lsGet('lcmg-aba'); if (t && ABAS.some((a) => a[0] === t)) S.tab = t; }
+  iniciar();
+}
+function usarDados(D) {
+  S.D = D; S.I = D.imoveis; S.by = {};
+  for (const x of S.I) {
+    S.by[x.id] = x;
+    x._q = norm([x.id, x.c, x.b, x.e, x.t].join(' '));
+    x.novo = x.dias != null && x.dias <= 7 && x.ini !== D.meta.primeiraLista;
+    x.reduz = x.hp && x.hp.length > 1 && x.p < x.hp[0][1] - 0.5;
+    x.p0 = x.hp && x.hp.length ? x.hp[0][1] : x.p;
+  }
+}
+
+// ---------------- atualizar base no navegador ----------------
+function ligarAtualizar() {
+  const modal = $('#modalAtt'), msg = $('#attMsg');
+  const abrirM = () => {
+    const m = S.D.meta;
+    $('#attAtual').innerHTML = `O painel está com a lista da Caixa de <b>${dataBR(m.dataLista)}</b>${S.local ? ' (carregada neste navegador)' : `, publicada em ${dataBR(m.processado)}`}.`;
+    msg.textContent = ''; msg.className = 'att-msg';
+    modal.hidden = false; $('#attBaixar').focus();
+  };
+  const fecharM = () => { modal.hidden = true; };
+  $('#btnAtt').addEventListener('click', abrirM);
+  $('#attFechar').addEventListener('click', fecharM);
+  modal.addEventListener('click', (e) => { if (e.target === modal) fecharM(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) fecharM(); });
+  $('#attArquivo').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    msg.className = 'att-msg info'; msg.textContent = `Lendo ${f.name}…`;
+    await new Promise((r) => setTimeout(r, 30));
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      const { data, rows } = lerCsvCaixa(buf);
+      const atual = S.D.meta.dataLista;
+      if (data && atual && data < atual) throw new Error(`este arquivo é a lista de ${dataBR(data)}, mais velha que a do painel (${dataBR(atual)})`);
+      const itens = itensDoCsv(rows);
+      if (!itens.length) throw new Error('nenhum imóvel encontrado no arquivo');
+      const aux = S.D.aux || {};
+      const HIST = { ultimaData: atual, imoveis: {}, saidas: [...(aux.saidas || S.D.meta.saidas || [])] };
+      for (const x of S.I) HIST.imoveis[x.id] = { ini: x.ini, h: (x.hp || []).map((p) => [...p]), ult: atual, c: x.c, b: x.b };
+      atualizarHistorico(HIST, data, itens);
+      const out = calcular({ data, itens, CID: aux.cid || {}, BAI: aux.bai || {}, MERC: aux.merc || {}, VERIF: aux.verif || {}, HIST, status: { ok: true, msg: `Arquivo ${f.name} carregado no navegador` } });
+      out.meta.primeiraLista = S.D.meta.primeiraLista || out.meta.primeiraLista;
+      out.aux = { ...aux, saidas: HIST.saidas };
+      S.local = true;
+      usarDados(out); iniciar();
+      const novos = out.imoveis.filter((x) => x.ini === data && data !== atual).length;
+      msg.className = 'att-msg ok';
+      msg.textContent = data === atual
+        ? `Pronto: a lista de ${dataBR(data)} é a mesma que já estava no painel; ${n0(out.imoveis.length)} imóveis recalculados.`
+        : `Pronto: lista de ${dataBR(data)} carregada, ${n0(out.imoveis.length)} imóveis, ${n0(novos)} novos desde ${dataBR(atual)}.`;
+    } catch (err) {
+      msg.className = 'att-msg erro';
+      msg.textContent = 'Não deu para usar o arquivo: ' + err.message + '.';
+    }
+  });
 }
 
 function iniciar() {
@@ -94,15 +207,14 @@ function iniciar() {
   $('#datas').innerHTML = `
     <span class="chip-d">Lista da Caixa <b>${dataBR(m.dataLista)}</b></span>
     <span class="chip-d">Processado <b>${dataBR(m.processado)}</b></span>
-    <span class="chip-d" title="Lista da Caixa de ${dataBR(m.dataLista)}"><i class="dot ${emDia ? '' : 'off'}"></i>${emDia ? 'Base em dia' : `Base de ${idade} dias atrás`}</span>`;
+    <span class="chip-d" title="Lista da Caixa de ${dataBR(m.dataLista)}"><i class="dot ${emDia ? '' : 'off'}"></i>${S.local ? 'Carregada neste navegador' : emDia ? 'Base em dia' : `Base de ${idade} dias atrás`}</span>`;
   // cidades no filtro
   const cont = {};
   for (const x of S.I) cont[x.ck] = cont[x.ck] || { c: x.c, n: 0 }, cont[x.ck].n++;
   $('#fCidade').innerHTML = '<option value="">Todas as cidades</option>' + Object.entries(cont)
     .sort((a, b) => a[1].c.localeCompare(b[1].c, 'pt-BR')).map(([k, v]) => `<option value="${k}">${esc(v.c)} (${v.n})</option>`).join('');
-  const t = lsGet('lcmg-aba');
-  if (t && ABAS.some(a => a[0] === t)) S.tab = t;
-  ligarFiltros();
+  if (S.f.cidade && !cont[S.f.cidade]) S.f.cidade = '';
+  $('#fCidade').value = S.f.cidade;
   desenharAbas();
   render();
 }
@@ -201,6 +313,7 @@ document.addEventListener('click', (e) => {
   if (ci) { e.preventDefault(); filtrarCidade(ci.dataset.cidade); return; }
   const im = e.target.closest('[data-id]');
   if (im && !e.target.closest('a')) { abrir(im.dataset.id); return; }
+  if (e.target.closest('[data-limpar]')) { limparFiltros(); return; }
   const mais = e.target.closest('[data-mais]');
   if (mais) { S.lim += 120; render(); return; }
   const ir = e.target.closest('[data-ir]');
@@ -250,7 +363,7 @@ function tabela(tb, cols, rows, opts = {}) {
 // ---------------- Visão geral ----------------
 VIEWS.geral = (L) => {
   const m = S.D.meta;
-  if (!L.length) return titulo('Visão geral') + '<div class="vazio">Nenhum imóvel com esses filtros. <button class="link" onclick="limparFiltros()">Limpar filtros</button></div>';
+  if (!L.length) return titulo('Visão geral') + '<div class="vazio">Nenhum imóvel com esses filtros. <button type="button" class="link" data-limpar>Limpar filtros</button></div>';
   const nFin = L.filter((x) => x.fin).length;
   const comprar = L.filter((x) => x.ver.cls === 'comprar');
   const best = [...L].sort((a, b) => b.scm - a.scm)[0];

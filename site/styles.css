@@ -302,6 +302,55 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
 .pesos { display: grid; gap: 8px; }
 .peso-l { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; font-size: 13.5px; }
 
+/* ========== Tela de senha ========== */
+body.travado { overflow: hidden; }
+body.travado .topo, body.travado .layout, body.travado .rodape, body.travado .fab-filtros { visibility: hidden; }
+.trava {
+  position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 16px;
+  background: radial-gradient(circle at 85% 10%, rgba(243, 146, 0, .45), transparent 38%), radial-gradient(circle at 10% 95%, rgba(10, 111, 194, .55), transparent 45%), linear-gradient(135deg, #00213F 0%, #004B8D 55%, #005CA9 100%);
+  overflow-y: auto;
+}
+body:not(.travado) .trava { display: none; }
+.trava-card {
+  position: relative; width: min(440px, 100%); background: var(--card); color: var(--ink); border-radius: 20px; padding: 34px 32px 26px;
+  box-shadow: 0 24px 70px rgba(0, 20, 50, .45); overflow: hidden; display: grid; gap: 14px;
+}
+.trava-faixa { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, #F39200, #FFB547 60%, #F39200); }
+.trava-card .marca-ic { width: 56px; height: 56px; border-radius: 15px; }
+.trava-card .marca-ic svg { width: 32px; height: 32px; }
+.trava-card h1 { font-size: 26px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+.trava-card h1 span { display: block; color: var(--caixa); }
+.trava-sub { margin: -4px 0 4px; color: var(--ink-2); font-size: 14px; }
+.trava-card .campo { margin: 0; }
+.senha-wrap { position: relative; }
+.senha-wrap input { width: 100%; padding: 12px 46px 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+.senha-wrap input:focus { border-color: var(--caixa); box-shadow: 0 0 0 3px var(--caixa-50); }
+.senha-wrap .btn-ic { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.senha-wrap .btn-ic:hover { color: var(--caixa); }
+.trava-btn { justify-content: center; padding: 13px 16px; font-size: 15.5px; border-radius: 12px; margin-top: 4px; }
+.trava-btn[disabled] { opacity: .7; cursor: progress; }
+.trava-erro { margin: 0; min-height: 20px; color: var(--bad); font-size: 13.5px; font-weight: 600; }
+.trava-card.erro { animation: treme .35s; }
+@keyframes treme { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.trava-rodape { color: rgba(255, 255, 255, .7); font-size: 12.5px; margin: 0; text-align: center; }
+
+/* ========== Botão e janela de atualização ========== */
+.btn-att { display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer; border-radius: 10px; padding: 8px 13px; background: #F39200; color: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 12px rgba(243, 146, 0, .35); }
+.btn-att:hover { background: #FFA62B; }
+.modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(5, 15, 30, .5); backdrop-filter: blur(3px); }
+.modal[hidden] { display: none; }
+.modal-card { position: relative; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--card); border-radius: 18px; padding: 24px 24px 18px; box-shadow: var(--shadow-lg); border-top: 5px solid #F39200; }
+.modal-card h2 { font-size: 21px; font-weight: 800; }
+.modal-x { position: absolute; right: 12px; top: 12px; color: var(--muted); }
+.passos { list-style: none; counter-reset: p; margin: 14px 0 6px; padding: 0; display: grid; gap: 12px; }
+.passos li { counter-increment: p; display: grid; grid-template-columns: 30px 1fr; gap: 6px 12px; align-items: start; padding: 14px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.passos li::before { content: counter(p); grid-row: span 2; width: 30px; height: 30px; border-radius: 9px; background: var(--caixa); color: #fff; font-weight: 800; display: grid; place-items: center; font-family: var(--font-t); }
+.passos li b { color: var(--ink); }
+.passos .btn { justify-self: start; cursor: pointer; }
+.att-msg { margin: 10px 0 0; font-size: 14px; font-weight: 600; min-height: 20px; }
+.att-msg.ok { color: var(--ok); } .att-msg.erro { color: var(--bad); } .att-msg.info { color: var(--caixa); }
+.att-nota { margin: 8px 0 0; }
+
 .rodape { max-width: 1680px; margin: 0 auto; padding: 0 24px 32px; font-size: 12.5px; color: var(--muted); }
 
 /* ========== Responsivo ========== */
@@ -317,7 +366,10 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
   .topo-in { padding: 12px 16px 8px; gap: 12px; }
   .abas { padding: 0 12px 8px; }
   .datas { display: none; }
-  .tema { margin-left: auto; }
+  .btn-att { margin-left: auto; padding: 8px 10px; }
+  .btn-att span { display: none; }
+  .trava-card { padding: 30px 22px 22px; }
+  .trava-card h1 { font-size: 23px; }
   .marca .sub { display: none; }
   .filtros { position: fixed; top: 0; left: 0; bottom: 0; width: min(320px, 88vw); max-height: none; z-index: 60; border-radius: 0 var(--r) var(--r) 0; transform: translateX(-105%); transition: transform .25s; }
   .filtros.on { transform: none; }
