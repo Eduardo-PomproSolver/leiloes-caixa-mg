@@ -1,0 +1,8 @@
+{
+  "tentativa": "2026-12-01T18:19:07.851Z",
+  "url": "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_MG.csv",
+  "ok": true,
+  "dataLista": "2026-11-30",
+  "linhas": 1047,
+  "msg": "CSV baixado (lista de 2026-11-30, 1047 imóveis)"
+}
