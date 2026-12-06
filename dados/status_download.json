@@ -1,6 +1,7 @@
 {
-  "tentativa": "2026-12-05T10:44:57.546Z",
+  "tentativa": "2026-12-06T10:44:18.024Z",
   "url": "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_MG.csv",
   "ok": false,
-  "msg": "Falha de rede: fetch failed; base mantida"
+  "http": 403,
+  "msg": "Resposta inesperada (HTTP 403); base mantida"
 }
